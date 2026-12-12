@@ -21,13 +21,17 @@ WORKDIR /app
 
 ENV NODE_ENV=production
 
+# Full install (not --omit=dev): the prisma CLI must be present at boot
+# so the entrypoint can run `prisma migrate deploy`.
 COPY package*.json ./
-RUN npm ci --omit=dev
+RUN npm ci
 
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/generated ./generated
+COPY docker-entrypoint.sh ./docker-entrypoint.sh
+RUN chmod +x ./docker-entrypoint.sh
 
-EXPOSE 3000
+EXPOSE 5000
 
-CMD ["node", "dist/index.js"]
+CMD ["./docker-entrypoint.sh"]

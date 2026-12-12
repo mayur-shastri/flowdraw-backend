@@ -19,10 +19,12 @@ socketHandlerInstance.initialize(io);
 
 const PORT = process.env.PORT || 5000;
 
-const allowedOrigins = [
-"https://flowdraw.bytebuilderz.xyz",
-"https://www.flowdraw.bytebuilderz.xyz"
-];
+const allowedOrigins = process.env.CORS_ORIGINS
+  ? process.env.CORS_ORIGINS.split(",").map((s) => s.trim()).filter(Boolean)
+  : [
+    "https://flowdraw.bytebuilderz.xyz",
+    "https://www.flowdraw.bytebuilderz.xyz"
+  ];
 
 app.use(cors({
   origin: (origin, callback) => {

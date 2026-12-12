@@ -1,0 +1,62 @@
+# FlowDraw production stack. Canonical copy lives at /opt/flowdraw/compose.yml
+# on the VPS; this file versions it. Only `web` publishes ports.
+#
+# Images come from GHCR (see .github/workflows/deploy.yml in each repo).
+# All secrets come from the server-side /opt/flowdraw/.env (mode 600) —
+# never baked into images, never committed.
+
+services:
+  web:
+    image: ghcr.io/mayur-shastri/flowdraw-frontend:main
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS}
+    # Behind the shared edge proxy (deploy/edge/): localhost-only plain HTTP.
+    ports:
+      - "127.0.0.1:8082:80"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  api:
+    image: ghcr.io/mayur-shastri/flowdraw-backend:main
+    environment:
+      PORT: 5000
+      DATABASE_URL: postgres://flowdraw:${DB_PASSWORD}@db:5432/flowdraw
+      REDIS_URL: redis://redis:6379
+      SUPABASE_URL: ${SUPABASE_URL}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
+      TURN_SECRET: ${TURN_SECRET:-}
+      TURN_URL: ${TURN_URL:-}
+      CORS_ORIGINS: ${CORS_ORIGINS}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: flowdraw
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: flowdraw
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U flowdraw"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "no"]
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

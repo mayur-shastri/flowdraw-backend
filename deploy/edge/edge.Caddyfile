@@ -1,0 +1,10 @@
+# Shared edge proxy for all apps on this VPS. Terminates TLS for every
+# domain and routes by hostname to each app's own Caddy over the internal
+# docker networks (see edge.compose.yml). Lives at
+# /opt/flowdraw/edge.compose.yml + edge.Caddyfile on the server.
+filevault.mayurshastri.xyz {
+	reverse_proxy filevault-web-1:80
+}
+flowdraw.mayurshastri.xyz {
+	reverse_proxy flowdraw-web-1:80
+}
